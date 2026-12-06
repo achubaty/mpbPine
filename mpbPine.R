@@ -350,9 +350,8 @@ pineMapToDT <- function(pineMap, stemsPerHaAvg) {
 
 rasterizeMask <- function(targetFile, rasterToMatch, layer) {
   out <- sf::st_read(targetFile, layer = layer)
-  out <- postProcess(out, to = rasterToMatch) # fasterize does not reproject
-  ras <- raster::raster(rasterToMatch)
-  AB <- terra::rast(fasterize::fasterize(out, raster = ras, field = "PCT_P"))
+  out <- postProcess(out, to = rasterToMatch)
+  AB <- terra::rasterize(terra::vect(out), rasterToMatch, field = "PCT_P")
   AB <- maskInputs(AB, rasterToMatch = rasterToMatch, studyArea = NULL, maskWithRTM = TRUE)
 }
 

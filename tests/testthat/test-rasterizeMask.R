@@ -1,5 +1,4 @@
 test_that("rasterizeMask reprojects polygons to the raster's CRS", {
-  skip_if_not_installed("fasterize")
   suppressPackageStartupMessages(library(reproducible)) # maskInputs, as in the module
   exprs <- parse(test_path("..", "..", "mpbPine.R"))
   isFn <- vapply(exprs, function(e) is.call(e) && identical(e[[2]], as.name("rasterizeMask")), logical(1))
