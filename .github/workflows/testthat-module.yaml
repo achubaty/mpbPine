@@ -25,3 +25,6 @@ jobs:
       depends-on-virtual-bump: true
       depends-on-gate: true
       module: mpbPine
+    ## the module test downloads the AB and SK pine maps from Google Drive; it skips without this
+    secrets:
+      GOOGLEDRIVE_AUTH: ${{ secrets.GOOGLEDRIVE_AUTH }}
