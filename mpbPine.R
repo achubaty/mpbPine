@@ -13,7 +13,7 @@ defineModule(sim, list(
   reqdPkgs = list("achubaty/amc@development", "data.table", "jimhester/archive",
                   "PredictiveEcology/LandR@development", "PredictiveEcology/mpbutils (>= 0.1.2)",
                   "magrittr", "quickPlot", "raster",
-                  "PredictiveEcology/reproducible@development (>= 1.2.7.9001)", "sp", "spatialEco"),
+                  "PredictiveEcology/reproducible@development (>= 1.2.7.9001)", "sp", "spatialEco", "terra"),
   parameters = rbind(
     defineParameter("lowMemory", "logical", FALSE, NA, NA,
                     desc = "Should high memory-usage steps be skipped? Useful for running on laptops."),
@@ -166,14 +166,7 @@ getPineMaps <- function(sim) {
   # SK[] <- SK[] * 10
     sim$pineMap <- AB
   } else {
-    # In terra version 1.7.71, this mosaic returns an error:
-    #   Error : [sprc] list elementis a: logical -- the work around is to use `raster::mosaic`
-    sim$pineMap <- try(terra::mosaic(AB, SK, fun = "mean", na.rm = TRUE))
-    if (is(sim$pineMap, "try-error")) {
-      sim$pineMap <- {terra::rast(raster::mosaic(raster::raster(AB), raster::raster(SK),
-                                                 fun = "mean", na.rm = TRUE))} |>
-        Cache()
-    }
+    sim$pineMap <- terra::mosaic(AB, SK, fun = "mean") # "mean" skips NA cells
 
   }
 

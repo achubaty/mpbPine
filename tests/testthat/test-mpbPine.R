@@ -1,0 +1,30 @@
+test_that("mpbPine builds the pine map and pineDT on a grid that straddles AB and SK", {
+  skip_on_cran()
+  skip_if_not_installed("googledrive")
+  skip_if_not(googledrive::drive_has_token(), "needs Google Drive access for the AB and SK pine maps")
+  suppressPackageStartupMessages(library(SpaDES.core))
+
+  ## a 40 km square on the AB/SK border (110 W), on a tmerc grid unlike the pine data's Lambert
+  tm <- "+proj=tmerc +lat_0=0 +lon_0=-115 +k=0.9992 +x_0=500000 +y_0=0 +datum=NAD83 +units=m +no_defs"
+  centre <- sf::st_coordinates(sf::st_transform(sf::st_sfc(sf::st_point(c(-110, 54.5)), crs = 4326), tm))
+  rtm <- terra::rast(xmin = centre[1] - 20000, xmax = centre[1] + 20000, ymin = centre[2] - 20000,
+                     ymax = centre[2] + 20000, resolution = 500, crs = tm, vals = 1)
+  sa <- sf::st_as_sf(terra::as.polygons(terra::ext(rtm), crs = tm))
+
+  mySim <- simInit(times = list(start = 0, end = 1),
+                   params = list(mpbPine = list(.plotInitialTime = NA)),
+                   modules = "mpbPine",
+                   objects = list(rasterToMatch = rtm, studyArea = sa),
+                   paths = list(modulePath = dirname(normalizePath(test_path("..", ".."))),
+                                outputPath = file.path(tempdir(), "outputs")))
+  out <- spades(mySim, debug = FALSE)
+
+  expect_true(terra::compareGeom(out$pineMap, rtm, stopOnError = FALSE))
+  vals <- terra::values(out$pineMap, mat = FALSE)
+  x <- terra::xFromCell(rtm, seq_len(terra::ncell(rtm)))
+  expect_gt(sum(!is.na(vals[x < centre[1] - 5000])), 0) # AB, clear of the border
+  expect_gt(sum(!is.na(vals[x > centre[1] + 5000])), 0) # SK
+  expect_true(all(vals >= 0 & vals <= 100, na.rm = TRUE)) # percent cover
+  expect_equal(nrow(out$pineDT), terra::ncell(rtm))
+  expect_true(all(out$pineDT$PROPPINE >= 0 & out$pineDT$PROPPINE <= 1))
+})
