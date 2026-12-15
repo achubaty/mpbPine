@@ -4,7 +4,7 @@ defineModule(sim, list(
   keywords = c("insert key words here"),
   authors = c(person(c("Alex", "M"), "Chubaty", email = "achubaty@for-cast.ca", role = c("aut", "cre"))),
   childModules = character(0),
-  version = numeric_version("0.0.2"),
+  version = numeric_version("0.0.3"),
   spatialExtent = raster::extent(rep(NA_real_, 4)),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
@@ -171,7 +171,10 @@ getPineMaps <- function(sim) {
   }
 
   if (P(sim)$lowMemory) {
-    sim$pineMap <- writeRaster(sim$pineMap, filename = file.path(inputPath(sim), "pineMap_AB_SK.tif"),
+    ## the run's own folder: in inputPath, every study area wrote the same file, and a cached pineMap from one
+    ## study area read another's (MPB 2026-12-14: an ecoregions run got Kevan's 100 x 100 grid)
+    dir.create(outputPath(sim), recursive = TRUE, showWarnings = FALSE)
+    sim$pineMap <- writeRaster(sim$pineMap, filename = file.path(outputPath(sim), "pineMap_AB_SK.tif"),
                                overwrite = TRUE)
   } else {
     sim$pineMap[] <- sim$pineMap[]

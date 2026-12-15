@@ -28,3 +28,28 @@ test_that("mpbPine builds the pine map and pineDT on a grid that straddles AB an
   expect_equal(nrow(out$pineDT), terra::ncell(rtm))
   expect_true(all(out$pineDT$PROPPINE >= 0 & out$pineDT$PROPPINE <= 1))
 })
+
+test_that("with lowMemory, the pine map is written in the run's outputPath, not the shared inputPath", {
+  skip_on_cran()
+  skip_if_not_installed("googledrive")
+  skip_if_not(googledrive::drive_has_token(), "needs Google Drive access for the AB and SK pine maps")
+  suppressPackageStartupMessages(library(SpaDES.core))
+  ## 2026-12-14: every study area wrote inputPath/pineMap_AB_SK.tif, so a cached pineMap pointed at whichever
+  ## study area wrote it last (an ecoregions run read Kevan's 100 x 100 grid: "Access window out of range")
+  tm <- "+proj=tmerc +lat_0=0 +lon_0=-115 +k=0.9992 +x_0=500000 +y_0=0 +datum=NAD83 +units=m +no_defs"
+  centre <- sf::st_coordinates(sf::st_transform(sf::st_sfc(sf::st_point(c(-110, 54.5)), crs = 4326), tm))
+  rtm <- terra::rast(xmin = centre[1] - 5000, xmax = centre[1] + 5000, ymin = centre[2] - 5000,
+                     ymax = centre[2] + 5000, resolution = 500, crs = tm, vals = 1)
+  sa <- sf::st_as_sf(terra::as.polygons(terra::ext(rtm), crs = tm))
+  outPath <- file.path(tempdir(), "outputsLowMemory")
+  inPath <- file.path(tempdir(), "inputsLowMemory")
+  mySim <- simInit(times = list(start = 0, end = 1),
+                   params = list(mpbPine = list(.plotInitialTime = NA, lowMemory = TRUE)),
+                   modules = "mpbPine",
+                   objects = list(rasterToMatch = rtm, studyArea = sa),
+                   paths = list(modulePath = dirname(normalizePath(test_path("..", ".."))),
+                                inputPath = inPath, outputPath = outPath))
+  out <- spades(mySim, debug = FALSE)
+  expect_identical(normalizePath(terra::sources(out$pineMap)), normalizePath(file.path(outPath, "pineMap_AB_SK.tif")))
+  expect_false(file.exists(file.path(inPath, "pineMap_AB_SK.tif")))
+})
