@@ -79,6 +79,7 @@ test_that("pineSource = 'SCANFI' builds the pine map from SCANFI cover, on the g
   expect_true(terra::compareGeom(out$pineMap, rtm, stopOnError = FALSE))
   vals <- terra::values(out$pineMap, mat = FALSE)
   expect_true(all(vals >= 0 & vals <= 100, na.rm = TRUE)) # percent cover
+  expect_true(all(vals == 0 | vals >= 10, na.rm = TRUE)) # pineMinCover = 10: less is no pine
   expect_gt(mean(!is.na(vals)), 0.95)
   expect_gt(max(vals, na.rm = TRUE), 0)
   provincial <- terra::values(run(list())$pineMap, mat = FALSE)

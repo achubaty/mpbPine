@@ -20,6 +20,9 @@ defineModule(sim, list(
     defineParameter("pineDataYear", "integer", 2005L, 1985L, 2025L,
                     desc = paste("SCANFI (version 2) year for the pine layers, when pineSource is 'SCANFI':",
                                  "1985 to 2025, every 5 years.")),
+    defineParameter("pineMinCover", "numeric", 10, 0, 100,
+                    desc = paste("Percent pine below which a cell counts as no pine (0). SCANFI gives a small",
+                                 "cover to most forested cells; the provincial maps start at 10.")),
     defineParameter("pineSource", "character", "provincial", NA, NA,
                     desc = paste("Where the pine map comes from. 'provincial': the Alberta overstorey pine and",
                                  "Saskatchewan jack pine inventories, percent pine within mapped pine stands, NA",
@@ -199,6 +202,7 @@ getPineMapsSCANFI <- function(sim, dPath) {
 }
 
 finishPineMaps <- function(sim, pineMap, fileName) {
+  pineMap[pineMap < P(sim)$pineMinCover] <- 0
   sim$pineMap <- pineMap
   if (P(sim)$lowMemory) {
     ## the run's own folder: in inputPath, every study area wrote the same file, and a cached pineMap from one
