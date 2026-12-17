@@ -85,4 +85,10 @@ test_that("pineSource = 'SCANFI' builds the pine map from SCANFI cover, on the g
   provincial <- terra::values(run(list())$pineMap, mat = FALSE)
   expect_gt(sum(!is.na(vals)), sum(!is.na(provincial)))
   expect_error(run(list(pineSource = "kNN")), "pineSource must be")
+  ## pineMinAge: pine in stands younger than 80 (SCANFI age, same year) is no pine; nothing else changes
+  old <- terra::values(run(list(pineSource = "SCANFI", pineDataYear = 2005L, pineMinAge = 80))$pineMap, mat = FALSE)
+  expect_identical(is.na(old), is.na(vals))
+  expect_true(all(old == vals | old == 0, na.rm = TRUE))
+  expect_lt(sum(old > 0, na.rm = TRUE), sum(vals > 0, na.rm = TRUE))
+  expect_gt(sum(old > 0, na.rm = TRUE), 0)
 })

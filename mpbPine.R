@@ -4,25 +4,29 @@ defineModule(sim, list(
   keywords = c("insert key words here"),
   authors = c(person(c("Alex", "M"), "Chubaty", email = "achubaty@for-cast.ca", role = c("aut", "cre"))),
   childModules = character(0),
-  version = numeric_version("0.0.4"),
+  version = numeric_version("0.0.5"),
   spatialExtent = raster::extent(rep(NA_real_, 4)),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
   citation = list("citation.bib"),
   documentation = list("README.txt", "mpbPine.Rmd"),
   reqdPkgs = list("achubaty/amc@development", "data.table", "jimhester/archive",
-                  "PredictiveEcology/LandR@development", "PredictiveEcology/mpbutils (>= 0.1.2)",
+                  "PredictiveEcology/forestInputs@development", "PredictiveEcology/LandR@development",
+                  "PredictiveEcology/mpbutils (>= 0.1.2)",
                   "magrittr", "quickPlot", "raster",
-                  "PredictiveEcology/reproducible@development (>= 1.2.7.9001)", "sp", "spatialEco", "terra"),
+                  "PredictiveEcology/reproducible@development (>= 3.3.0.9006)", "sp", "spatialEco", "terra"),
   parameters = rbind(
     defineParameter("lowMemory", "logical", FALSE, NA, NA,
                     desc = "Should high memory-usage steps be skipped? Useful for running on laptops."),
     defineParameter("pineDataYear", "integer", 2005L, 1985L, 2025L,
-                    desc = paste("SCANFI (version 2) year for the pine layers, when pineSource is 'SCANFI':",
-                                 "1985 to 2025, every 5 years.")),
+                    desc = paste("SCANFI (version 2) year for the pine layers, when pineSource is 'SCANFI', and",
+                                 "for the stand age map, when pineMinAge > 0: 1985 to 2025, every 5 years.")),
     defineParameter("pineMinCover", "numeric", 10, 0, 100,
                     desc = paste("Percent pine below which a cell counts as no pine (0). SCANFI gives a small",
                                  "cover to most forested cells; the provincial maps start at 10.")),
+    defineParameter("pineMinAge", "numeric", 0, 0, NA,
+                    desc = paste("Stand age (years) below which a cell's pine counts as no pine (0), from",
+                                 "forestInputs::prepInputsStandAgeMap (SCANFI) for pineDataYear. 0 uses no age map.")),
     defineParameter("pineSource", "character", "provincial", NA, NA,
                     desc = paste("Where the pine map comes from. 'provincial': the Alberta overstorey pine and",
                                  "Saskatchewan jack pine inventories, percent pine within mapped pine stands, NA",
@@ -137,7 +141,7 @@ getPineMaps <- function(sim) {
   dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
   if (identical(P(sim)$pineSource, "SCANFI"))
     return(finishPineMaps(sim, getPineMapsSCANFI(sim, dPath),
-                          paste0("pineMap_SCANFI", P(sim)$pineDataYear, ".tif")))
+                          paste0("pineMap_SCANFI", P(sim)$pineDataYear, ".tif"), dPath))
   if (!identical(P(sim)$pineSource, "provincial"))
     stop("mpbPine: pineSource must be 'provincial' or 'SCANFI', not '", P(sim)$pineSource, "'")
 
@@ -185,7 +189,7 @@ getPineMaps <- function(sim) {
     terra::mosaic(AB, SK, fun = "mean") # "mean" skips NA cells
 
   }
-  finishPineMaps(sim, pineMap, "pineMap_AB_SK.tif")
+  finishPineMaps(sim, pineMap, "pineMap_AB_SK.tif", dPath)
 }
 
 ## SCANFI percent cover of each pineSpToUse species, summed into one layer on rasterToMatch
@@ -201,8 +205,14 @@ getPineMapsSCANFI <- function(sim, dPath) {
   terra::mask(sum(pine, na.rm = TRUE), terra::allNA(pine), maskvalues = TRUE)
 }
 
-finishPineMaps <- function(sim, pineMap, fileName) {
+finishPineMaps <- function(sim, pineMap, fileName, dPath) {
   pineMap[pineMap < P(sim)$pineMinCover] <- 0
+  if (P(sim)$pineMinAge > 0) {
+    age <- forestInputs::prepInputsStandAgeMap(rasterToMatch = sim$rasterToMatch, dataSource = "SCANFI",
+                                               dataYear = P(sim)$pineDataYear, destinationPath = dPath)
+    pineMap[age < P(sim)$pineMinAge] <- 0
+    fileName <- sub("\\.tif$", paste0("_age", P(sim)$pineMinAge, ".tif"), fileName)
+  }
   sim$pineMap <- pineMap
   if (P(sim)$lowMemory) {
     ## the run's own folder: in inputPath, every study area wrote the same file, and a cached pineMap from one
