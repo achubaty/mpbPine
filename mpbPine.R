@@ -4,7 +4,7 @@ defineModule(sim, list(
   keywords = c("insert key words here"),
   authors = c(person(c("Alex", "M"), "Chubaty", email = "achubaty@for-cast.ca", role = c("aut", "cre"))),
   childModules = character(0),
-  version = numeric_version("0.0.2"),
+  version = numeric_version("0.0.4"),
   spatialExtent = raster::extent(rep(NA_real_, 4)),
   timeframe = as.POSIXlt(c(NA, NA)),
   timeunit = "year",
@@ -17,6 +17,17 @@ defineModule(sim, list(
   parameters = rbind(
     defineParameter("lowMemory", "logical", FALSE, NA, NA,
                     desc = "Should high memory-usage steps be skipped? Useful for running on laptops."),
+    defineParameter("pineDataYear", "integer", 2005L, 1985L, 2025L,
+                    desc = paste("SCANFI (version 2) year for the pine layers, when pineSource is 'SCANFI':",
+                                 "1985 to 2025, every 5 years.")),
+    defineParameter("pineMinCover", "numeric", 10, 0, 100,
+                    desc = paste("Percent pine below which a cell counts as no pine (0). SCANFI gives a small",
+                                 "cover to most forested cells; the provincial maps start at 10.")),
+    defineParameter("pineSource", "character", "provincial", NA, NA,
+                    desc = paste("Where the pine map comes from. 'provincial': the Alberta overstorey pine and",
+                                 "Saskatchewan jack pine inventories, percent pine within mapped pine stands, NA",
+                                 "elsewhere. 'SCANFI': the national SCANFI percent cover of the pineSpToUse species",
+                                 "for pineDataYear, summed, in every forested cell.")),
     defineParameter("pineSpToUse", "character", c("Pinu_con" , "Pinu_ban"), NA, NA,
                     desc = "The 1 or 2 or 3 species to use as possible host for MPB. There are currently",
                     " no differentiation by species"),
@@ -124,6 +135,11 @@ doEvent.mpbPine <- function(sim, eventTime, eventType, debug = FALSE) {
 
 getPineMaps <- function(sim) {
   dPath <- asPath(getOption("reproducible.destinationPath", dataPath(sim)), 1)
+  if (identical(P(sim)$pineSource, "SCANFI"))
+    return(finishPineMaps(sim, getPineMapsSCANFI(sim, dPath),
+                          paste0("pineMap_SCANFI", P(sim)$pineDataYear, ".tif")))
+  if (!identical(P(sim)$pineSource, "provincial"))
+    stop("mpbPine: pineSource must be 'provincial' or 'SCANFI', not '", P(sim)$pineSource, "'")
 
   # do stuff for this event
 
@@ -162,16 +178,37 @@ getPineMaps <- function(sim) {
     # cachePath = cPath),
     .functionName = paste0("prepInputs_SK_Pine")
   )
-  if (is(SK, 'try-error')) {
+  pineMap <- if (is(SK, 'try-error')) {
   # SK[] <- SK[] * 10
-    sim$pineMap <- AB
+    AB
   } else {
-    sim$pineMap <- terra::mosaic(AB, SK, fun = "mean") # "mean" skips NA cells
+    terra::mosaic(AB, SK, fun = "mean") # "mean" skips NA cells
 
   }
+  finishPineMaps(sim, pineMap, "pineMap_AB_SK.tif")
+}
 
+## SCANFI percent cover of each pineSpToUse species, summed into one layer on rasterToMatch
+getPineMapsSCANFI <- function(sim, dPath) {
+  sppEquiv <- LandR::sppEquivalencies_CA[LandR %in% P(sim)$pineSpToUse]
+  pine <- LandR::prepSpeciesLayers_SCANFI(destinationPath = dPath, outputPath = outputPath(sim),
+                                          dataYear = P(sim)$pineDataYear, dataVersion = "V2",
+                                          sppEquiv = sppEquiv, sppEquivCol = "LandR", thresh = 0,
+                                          rasterToMatch = sim$rasterToMatch, studyArea = sim$studyArea)
+  if (is.null(pine))
+    stop("mpbPine: SCANFI has none of ", paste(P(sim)$pineSpToUse, collapse = ", "), " in the study area")
+  ## NA where every species is NA (outside the study area); a sum with na.rm alone would make those 0
+  terra::mask(sum(pine, na.rm = TRUE), terra::allNA(pine), maskvalues = TRUE)
+}
+
+finishPineMaps <- function(sim, pineMap, fileName) {
+  pineMap[pineMap < P(sim)$pineMinCover] <- 0
+  sim$pineMap <- pineMap
   if (P(sim)$lowMemory) {
-    sim$pineMap <- writeRaster(sim$pineMap, filename = file.path(inputPath(sim), "pineMap_AB_SK.tif"),
+    ## the run's own folder: in inputPath, every study area wrote the same file, and a cached pineMap from one
+    ## study area read another's (MPB 2026-12-14: an ecoregions run got Kevan's 100 x 100 grid)
+    dir.create(outputPath(sim), recursive = TRUE, showWarnings = FALSE)
+    sim$pineMap <- writeRaster(sim$pineMap, filename = file.path(outputPath(sim), fileName),
                                overwrite = TRUE)
   } else {
     sim$pineMap[] <- sim$pineMap[]
