@@ -31,7 +31,7 @@
       </button>
       <span class="navbar-brand">
         <a class="navbar-link" href="../index.html">mpbPine</a>
-        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.2</span>
+        <span class="version label label-default" data-toggle="tooltip" data-placement="bottom" title="">0.0.4</span>
       </span>
     </div>
 
@@ -121,13 +121,13 @@ is currently under development for future versions of this module.</p>
 <p>Provide a summary of user-visible parameters.</p>
 <table class="table">
 <colgroup>
-<col width="6%">
 <col width="4%">
-<col width="4%">
-<col width="1%">
-<col width="1%">
-<col width="78%">
 <col width="3%">
+<col width="3%">
+<col width="1%">
+<col width="1%">
+<col width="82%">
+<col width="2%">
 </colgroup>
 <thead><tr class="header">
 <th align="left">paramName</th>
@@ -150,6 +150,40 @@ running on laptops.</td>
 <td align="left">TRUE</td>
 </tr>
 <tr class="even">
+<td align="left">pineDataYear</td>
+<td align="left">integer</td>
+<td align="left">2005</td>
+<td align="left">1985</td>
+<td align="left">2025</td>
+<td align="left">SCANFI (version 2) year for the pine layers, when
+pineSource is ‘SCANFI’: 1985 to 2025, every 5 years.</td>
+<td align="left">TRUE</td>
+</tr>
+<tr class="odd">
+<td align="left">pineMinCover</td>
+<td align="left">numeric</td>
+<td align="left">10</td>
+<td align="left">0</td>
+<td align="left">100</td>
+<td align="left">Percent pine below which a cell counts as no pine (0).
+SCANFI gives a small cover to most forested cells; the provincial maps
+start at 10.</td>
+<td align="left">TRUE</td>
+</tr>
+<tr class="even">
+<td align="left">pineSource</td>
+<td align="left">character</td>
+<td align="left">provincial</td>
+<td align="left">NA</td>
+<td align="left">NA</td>
+<td align="left">Where the pine map comes from. ‘provincial’: the
+Alberta overstorey pine and Saskatchewan jack pine inventories, percent
+pine within mapped pine stands, NA elsewhere. ‘SCANFI’: the national
+SCANFI percent cover of the pineSpToUse species for pineDataYear,
+summed, in every forested cell.</td>
+<td align="left">TRUE</td>
+</tr>
+<tr class="odd">
 <td align="left">pineSpToUse</td>
 <td align="left">character</td>
 <td align="left">Pinu_con….</td>
@@ -159,7 +193,7 @@ running on laptops.</td>
 MPB. There are currently no differentiation by species</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">stemsPerHaAvg</td>
 <td align="left">integer</td>
 <td align="left">1125</td>
@@ -170,7 +204,7 @@ area. Taken from Whitehead &amp; Russo (2005), Cooke &amp; Carroll
 (2017)</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">sppEquivCol</td>
 <td align="left">character</td>
 <td align="left">Boreal</td>
@@ -180,7 +214,7 @@ area. Taken from Whitehead &amp; Russo (2005), Cooke &amp; Carroll
 as a naming convention</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">simplifyPines</td>
 <td align="left">logical</td>
 <td align="left">TRUE</td>
@@ -192,7 +226,7 @@ the two pines will be collapsed into one species, labelled with the
 dominmant species name.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.maxMemory</td>
 <td align="left">numeric</td>
 <td align="left">1e+09</td>
@@ -202,7 +236,7 @@ dominmant species name.</td>
 ‘?rasterOptions’.</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">.plotInitialTime</td>
 <td align="left">numeric</td>
 <td align="left">0</td>
@@ -212,7 +246,7 @@ dominmant species name.</td>
 plot event should occur</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.plotInterval</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -222,7 +256,7 @@ plot event should occur</td>
 plot events</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">.saveInitialTime</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -232,7 +266,7 @@ plot events</td>
 save event should occur</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.saveInterval</td>
 <td align="left">numeric</td>
 <td align="left">NA</td>
@@ -242,7 +276,7 @@ save event should occur</td>
 save events</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td align="left">.tempdir</td>
 <td align="left">character</td>
 <td align="left"></td>
@@ -252,7 +286,7 @@ save events</td>
 files (e.g., GIS intermediates).</td>
 <td align="left">TRUE</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td align="left">.useCache</td>
 <td align="left">logical</td>
 <td align="left">FALSE</td>
