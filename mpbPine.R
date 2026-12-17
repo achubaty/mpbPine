@@ -14,7 +14,7 @@ defineModule(sim, list(
                   "PredictiveEcology/forestInputs@development", "PredictiveEcology/LandR@development",
                   "PredictiveEcology/mpbutils (>= 0.1.2)",
                   "magrittr", "quickPlot", "raster",
-                  "PredictiveEcology/reproducible@development (>= 1.2.7.9001)", "sp", "spatialEco", "terra"),
+                  "PredictiveEcology/reproducible@development (>= 3.3.0.9006)", "sp", "spatialEco", "terra"),
   parameters = rbind(
     defineParameter("lowMemory", "logical", FALSE, NA, NA,
                     desc = "Should high memory-usage steps be skipped? Useful for running on laptops."),
